@@ -16,8 +16,8 @@ pushes `:<version>` and `:sha-<short>`; `main` builds without a push.
 | pytest | 9.2.0 | PyPI wheel, `requirements.txt` |
 | PyYAML | 6.0.4 | PyPI wheel, `requirements.txt` |
 | ruff | 0.17.6 | PyPI wheel, `requirements.txt` |
-| kustomize | v5.8.3 | static linux amd64 build of the GitHub release |
-| kubeconform | v0.8.0 | static linux amd64 build of the GitHub release |
+| kustomize | v5.8.3 | `registry.k8s.io/kustomize/kustomize`, pinned by digest |
+| kubeconform | v0.8.0 | `ghcr.io/yannh/kubeconform`, pinned by digest |
 
 pytest brings iniconfig, packaging, pluggy and pygments, pinned in
 `requirements.txt` too. There is no Node and no gh.
@@ -27,10 +27,10 @@ pytest brings iniconfig, packaging, pluggy and pygments, pinned in
 - **No network at run time.** A sandbox cannot reach PyPI, GitHub or a
   package mirror. Each tool is in the image. A check that needs anything else
   needs a new version of this image first.
-- **Each version is pinned and checked.** The base by digest; each Python
-  package by version and the sha256 of its wheel (`pip --require-hashes`);
-  kustomize and kubeconform by version and the sha256 from the checksum file
-  of their release (`sha256sum -c` in the build).
+- **Each version is pinned and checked.** The base, kustomize and
+  kubeconform by tag and digest (the two tools are copied from the images of
+  their projects); each Python package by version and the sha256 of its
+  wheels (`pip --require-hashes`).
 - **Nothing of an agent is in the image:** no config, no workspace, no state
   and no credential. OpenShell mounts the workspace at `/sandbox`; the image
   puts nothing there.
@@ -40,21 +40,18 @@ pytest brings iniconfig, packaging, pluggy and pygments, pinned in
 
 ## How versions move
 
-Renovate opens the PRs:
+Renovate opens the PRs, and each one moves a pin completely. No pin needs a
+hand edit.
 
-- **The base:** the digest of `python:3.13-slim` (the Dockerfile manager).
-- **The Python packages:** each pin of `requirements.txt`. If a PR leaves
-  the hash of the old wheel, pip refuses the install and the build fails: set
-  the sha256 of the new wheel for CPython 3.13 on manylinux x86_64 (or the
-  py3-none wheel) from PyPI in the same PR.
-- **kustomize and kubeconform:** the `# renovate:` comment above each
-  `ARG <TOOL>_VERSION` in the Dockerfile. Renovate cannot move the sha256:
-  take the line of `kustomize_<version>_linux_amd64.tar.gz` from
-  `checksums.txt` of the kustomize release, or of
-  `kubeconform-linux-amd64.tar.gz` from `CHECKSUMS` of the kubeconform
-  release, into the `ARG <TOOL>_SHA256` of the same PR. These PRs never merge
-  by themselves.
+- **The images:** the tag and the digest of `python:3.13-slim`, of
+  `registry.k8s.io/kustomize/kustomize` and of `ghcr.io/yannh/kubeconform`
+  (the FROM lines of the Dockerfile, the dockerfile manager).
+- **The Python packages:** each pin of `requirements.txt` (the
+  pip_requirements manager). Renovate rewrites the hashes of the new version
+  itself (hashin), with one line for each wheel.
 
+Patch and digest updates automerge when CI is green; majors, 0.x minors and
+image minors wait for a review (the presets of iT3E/github-workflows).
 `bin/image-test` checks that each tool reports the pinned version.
 
 ## Develop
