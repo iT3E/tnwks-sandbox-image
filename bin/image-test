@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# The image test. The image job of CI (build.yaml) runs it on the image that
+# it built, before any push: a failed test means no image.
+#
+# Usage: bin/image-test <image ref>
+#
+# The checks need Docker only (tests/test_image.py), and each container runs
+# with no network, as a sandbox does. They run on a workstation too
+# (`task test`).
+set -euo pipefail
+
+image="${1:?usage: bin/image-test <image ref>}"
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+export IMAGE_REF="$image"
+export PYTHONDONTWRITEBYTECODE=1
+
+echo "== the image: $image"
+python3 -m unittest discover -v -s "$repo/tests"
