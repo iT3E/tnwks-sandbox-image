@@ -14,9 +14,10 @@
 # The binary is /app/kustomize (the entrypoint of that image).
 FROM registry.k8s.io/kustomize/kustomize:v5.8.3@sha256:429eda4a1c76a7de458d0c4ca3ded9b5d764899ff6bdaeccc1d98b1b6ee873e4 AS kustomize
 
-# kubeconform, from the image of the kubeconform project at one release. That
-# image is FROM scratch with the static binary at /kubeconform.
-FROM ghcr.io/yannh/kubeconform:v0.8.0 AS kubeconform
+# kubeconform, from the image of the kubeconform project at one release and
+# its digest (the index of its platforms). That image is FROM scratch with the
+# static binary at /kubeconform.
+FROM ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e AS kubeconform
 
 # The base, at one tag and its digest: the image that the sandboxes ran before
 # this one.
