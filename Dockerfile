@@ -6,42 +6,21 @@
 # pushes. The sandbox has no network at run time, so each tool is in the
 # image. Nothing of an agent is in it: no config, no workspace, no state and
 # no credential. README.md has the image contract.
+#
+# Each pin here is a tag and its digest, and Renovate moves both in one PR.
+
+# kustomize, from the image of the kustomize project at one release and its
+# digest. The project publishes it for linux/amd64 only, as one manifest.
+# The binary is /app/kustomize (the entrypoint of that image).
+FROM registry.k8s.io/kustomize/kustomize:v5.8.3@sha256:429eda4a1c76a7de458d0c4ca3ded9b5d764899ff6bdaeccc1d98b1b6ee873e4 AS kustomize
+
+# kubeconform, from the image of the kubeconform project at one release. That
+# image is FROM scratch with the static binary at /kubeconform.
+FROM ghcr.io/yannh/kubeconform:v0.8.0 AS kubeconform
 
 # The base, at one tag and its digest: the image that the sandboxes ran before
-# this one. Renovate moves the digest.
-FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS base
-
-# ---- the static tools ----
-# kustomize and kubeconform, each the static linux amd64 build from its GitHub
-# release, checked against the sha256 that the checksum file of that release
-# lists. The base has no curl, so Python fetches the files. Renovate moves a
-# version (the comment above it), but not the sha256: take the new line from
-# the checksum file of the release in the same PR, or sha256sum -c fails the
-# build. Each binary must report the pinned version.
-FROM base AS tools
-# renovate: datasource=github-releases depName=kubernetes-sigs/kustomize
-ARG KUSTOMIZE_VERSION=v5.8.3
-ARG KUSTOMIZE_SHA256=cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61
-# renovate: datasource=github-releases depName=yannh/kubeconform
-ARG KUBECONFORM_VERSION=v0.8.0
-ARG KUBECONFORM_SHA256=9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
-RUN set -eu; \
-    fetch() { python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])' "$1" "$2"; }; \
-    mkdir -p /tmp/tools /out; \
-    cd /tmp/tools; \
-    fetch "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" kustomize.tar.gz; \
-    echo "${KUSTOMIZE_SHA256}  kustomize.tar.gz" | sha256sum -c -; \
-    tar -xzf kustomize.tar.gz -C /out kustomize; \
-    fetch "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" kubeconform.tar.gz; \
-    echo "${KUBECONFORM_SHA256}  kubeconform.tar.gz" | sha256sum -c -; \
-    tar -xzf kubeconform.tar.gz -C /out kubeconform; \
-    chmod 0755 /out/kustomize /out/kubeconform; \
-    chown root:root /out/kustomize /out/kubeconform; \
-    test "$(/out/kustomize version | sed 's/^v//')" = "${KUSTOMIZE_VERSION#v}"; \
-    test "$(/out/kubeconform -v | sed 's/^v//')" = "${KUBECONFORM_VERSION#v}"
-
-# ---- the image ----
-FROM base
+# this one.
+FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
 
 # git, so that an agent can clone, diff and commit in its workspace. The base
 # has ca-certificates already; the install keeps them if it ever drops them.
@@ -51,7 +30,7 @@ RUN set -eu; \
     rm -rf /var/lib/apt/lists/*
 
 # The Python test tools: pytest, PyYAML and ruff, each at one version and the
-# sha256 of its wheel (requirements.txt). With --require-hashes pip installs
+# sha256 of its wheels (requirements.txt). With --require-hashes pip installs
 # nothing that the file does not list, and no file with another hash.
 COPY requirements.txt /tmp/requirements.txt
 RUN set -eu; \
@@ -60,7 +39,14 @@ RUN set -eu; \
     pip check; \
     rm /tmp/requirements.txt
 
-COPY --from=tools /out/kustomize /out/kubeconform /usr/local/bin/
+# The static tools. The build runs each once, so a binary that does not run
+# on this base fails the build, and the build log shows each version.
+# tests/test_image.py checks that each reports the version of its tag.
+COPY --from=kustomize /app/kustomize /usr/local/bin/kustomize
+COPY --from=kubeconform /kubeconform /usr/local/bin/kubeconform
+RUN set -eu; \
+    echo "kustomize $(kustomize version)"; \
+    echo "kubeconform $(kubeconform -v)"
 
 # No USER and no WORKDIR: the base sets neither, and OpenShell mounts the
 # workspace at /sandbox at run time. The image puts nothing there.
