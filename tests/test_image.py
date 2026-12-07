@@ -18,9 +18,25 @@ DOCKERFILE = (REPO / "Dockerfile").read_text()
 REQUIREMENTS = (REPO / "requirements.txt").read_text()
 
 
-def dockerfile_args():
-    """The ARG lines of the Dockerfile with a value, as {name: value}."""
-    return dict(re.findall(r"^ARG\s+(\w+)=(\S+)\s*$", DOCKERFILE, re.MULTILINE))
+def from_refs():
+    """The image refs of the FROM lines of the Dockerfile, in order."""
+    return re.findall(r"^FROM\s+(\S+)", DOCKERFILE, re.MULTILINE)
+
+
+def stages():
+    """The named stages of the Dockerfile, as {name: image ref}."""
+    return {
+        name: ref
+        for ref, name in re.findall(
+            r"^FROM\s+(\S+)\s+AS\s+(\S+)\s*$", DOCKERFILE, re.MULTILINE
+        )
+    }
+
+
+def stage_tag(name):
+    """The tag of the image of a named stage (the part between : and @)."""
+    ref = stages()[name].split("@")[0]
+    return ref.rsplit(":", 1)[1]
 
 
 def requirement_pins():
@@ -54,17 +70,13 @@ def run(*args, entrypoint=None):
 class Pins(unittest.TestCase):
     """The pins themselves. These checks need no image."""
 
-    def test_base_has_a_digest(self):
-        for ref in re.findall(r"^FROM\s+(\S+)", DOCKERFILE, re.MULTILINE):
-            if ref in ("base", "tools"):
-                continue
-            self.assertRegex(ref, r"@sha256:[0-9a-f]{64}$", ref)
+    def test_each_image_has_a_tag_and_a_digest(self):
+        for ref in from_refs():
+            self.assertRegex(ref, r"^[^@\s]+:[^:@/\s]+@sha256:[0-9a-f]{64}$", ref)
 
-    def test_each_tool_has_a_version_and_a_sha256(self):
-        args = dockerfile_args()
-        for tool in ("KUSTOMIZE", "KUBECONFORM"):
-            self.assertIn(f"{tool}_VERSION", args)
-            self.assertRegex(args[f"{tool}_SHA256"], r"^[0-9a-f]{64}$")
+    def test_each_tool_stage_has_a_version_tag(self):
+        for name in ("kustomize", "kubeconform"):
+            self.assertRegex(stage_tag(name), r"^v\d+\.\d+\.\d+$", name)
 
     def test_each_requirement_has_one_version_and_a_hash(self):
         blocks = [
@@ -110,12 +122,12 @@ class Image(unittest.TestCase):
 
     def test_kustomize_reports_the_pin(self):
         out = run("kustomize", "version")
-        want = dockerfile_args()["KUSTOMIZE_VERSION"]
+        want = stage_tag("kustomize")
         self.assertEqual(strip_v(out), strip_v(want), out)
 
     def test_kubeconform_reports_the_pin(self):
         out = run("kubeconform", "-v")
-        want = dockerfile_args()["KUBECONFORM_VERSION"]
+        want = stage_tag("kubeconform")
         self.assertEqual(strip_v(out), strip_v(want), out)
 
     def test_sandbox_holds_nothing(self):
