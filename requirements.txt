@@ -1,8 +1,7 @@
 # The Python test tools of the image, each at one version and the sha256 of
-# its wheel for CPython 3.13 on linux x86_64 (pip --require-hashes). pytest
-# needs iniconfig, packaging, pluggy and pygments. Renovate moves a version;
-# take the sha256 of the new wheel from PyPI in the same PR, or pip refuses
-# the install and the build fails.
+# its wheels (pip --require-hashes). pytest needs iniconfig, packaging, pluggy
+# and pygments. Renovate's pip_requirements manager moves a version and
+# rewrites its hashes (hashin), so an update needs no hand edit.
 iniconfig==2.3.1 \
     --hash=sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7
 packaging==26.4 \
