@@ -1,0 +1,43 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // The app-repo presets from iT3E/github-workflows (renovate/), at the
+  // release app-repo-template pins (the one the workflow callers use); a
+  // template update moves the pin. Repo-only rules go below the extends;
+  // copier update keeps them.
+  extends: [
+    "github>iT3E/github-workflows//renovate/default.json5#v1.11.5",
+    "github>iT3E/github-workflows//renovate/python.json5#v1.11.5",
+  ],
+  // The static tools of the Dockerfile: a "# renovate:" comment, then the
+  // ARG of the version. Renovate moves the version only. The sha256 ARG
+  // below it takes the new line of the checksum file of the release in the
+  // same PR (README, "How versions move").
+  customManagers: [
+    {
+      customType: "regex",
+      description: "Static tools of the Dockerfile (# renovate: comment, then ARG <TOOL>_VERSION)",
+      managerFilePatterns: ["/(^|/)Dockerfile$/"],
+      matchStrings: [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nARG \\w+_VERSION=(?<currentValue>\\S+)\\n",
+      ],
+    },
+  ],
+  packageRules: [
+    {
+      // kustomize tags each module of its monorepo: only kustomize/vX.Y.Z
+      // is the CLI.
+      description: "kustomize: the CLI releases of the monorepo",
+      matchDatasources: ["github-releases"],
+      matchPackageNames: ["kubernetes-sigs/kustomize"],
+      extractVersion: "^kustomize/(?<version>v\\d+\\.\\d+\\.\\d+)$",
+    },
+    {
+      // A new version of a static tool needs a new sha256 by hand, so its
+      // PR never merges by itself.
+      description: "Static tools of the Dockerfile: no automerge (the sha256 moves by hand)",
+      matchFileNames: ["Dockerfile"],
+      matchDatasources: ["github-releases"],
+      automerge: false,
+    },
+  ],
+}

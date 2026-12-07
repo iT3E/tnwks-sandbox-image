@@ -1,0 +1,3 @@
+kind: Added
+body: The sandbox image, python:3.13-slim with git, pytest, PyYAML, ruff, kustomize and kubeconform, each pinned and checked, for sandboxes with no network.
+time: 2026-12-07T07:11:23.531+00:00
