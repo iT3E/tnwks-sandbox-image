@@ -1,0 +1,3 @@
+kind: Changed
+body: 'The workflows and Renovate presets move to github-workflows v1.13.1, which runs bin/privacy-check through bash'
+time: 2026-12-07T23:40:00.000000+00:00
