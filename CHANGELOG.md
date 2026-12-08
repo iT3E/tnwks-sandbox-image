@@ -3,6 +3,12 @@
 Notable changes to this repository, newest first. Each PR adds a Changie
 fragment under `.changes/unreleased/`; merging to `main` releases them.
 
+## v0.3.0 - 2026-12-08
+
+### Changed
+
+* The workflows and Renovate presets move to github-workflows v1.13.1, which runs bin/privacy-check through bash
+
 ## v0.2.0 - 2026-12-07
 
 ### Changed
