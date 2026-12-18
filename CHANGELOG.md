@@ -3,6 +3,12 @@
 Notable changes to this repository, newest first. Each PR adds a Changie
 fragment under `.changes/unreleased/`; merging to `main` releases them.
 
+## v0.3.1 - 2026-12-18
+
+### Security
+
+* Privacy (PR) also posts "privacy / pr (shadow)" as a check run of the GitHub App tnwks-required-checks (shadow mode, required by no ruleset), with github-workflows v1.16.1.
+
 ## v0.3.0 - 2026-12-08
 
 ### Changed
