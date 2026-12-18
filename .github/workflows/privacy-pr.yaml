@@ -29,7 +29,7 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
-    uses: iT3E/github-workflows/.github/workflows/privacy-pr.yaml@58e90924955a8816515b40e8f9da4bf1cf60df41 # agent/required-checks, re-pinned to its release before merge
+    uses: iT3E/github-workflows/.github/workflows/privacy-pr.yaml@edf53719afce427ef6b6d8793d728ac725856d68 # v1.16.1
     with:
       environment: privacy
       # Also post the verdict as a check run of the GitHub App
