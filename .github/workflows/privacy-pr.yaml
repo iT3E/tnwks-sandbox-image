@@ -29,8 +29,13 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
-    uses: iT3E/github-workflows/.github/workflows/privacy-pr.yaml@ea448087b8054f006ce9712cd5e42814f256e1f2 # v1.13.1
+    uses: iT3E/github-workflows/.github/workflows/privacy-pr.yaml@edf53719afce427ef6b6d8793d728ac725856d68 # v1.16.1
     with:
       environment: privacy
+      # Also post the verdict as a check run of the GitHub App
+      # tnwks-required-checks, from the environment required-checks (main
+      # only): "privacy / pr (shadow)", neutral, which no ruleset requires,
+      # until the switch (tnwks-ops issue 3116, fix 3).
+      checks-app: shadow
     secrets:
       PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
