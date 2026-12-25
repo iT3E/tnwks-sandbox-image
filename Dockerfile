@@ -21,7 +21,7 @@ FROM ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72ac
 
 # The base, at one tag and its digest: the image that the sandboxes ran before
 # this one.
-FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+FROM docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 
 # git, so that an agent can clone, diff and commit in its workspace. The base
 # has ca-certificates already; the install keeps them if it ever drops them.
