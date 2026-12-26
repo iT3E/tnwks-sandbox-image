@@ -29,7 +29,11 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
+<<<<<<< before updating
     uses: iT3E/github-workflows/.github/workflows/privacy-pr.yaml@edf53719afce427ef6b6d8793d728ac725856d68 # v1.16.1
+=======
+    uses: iT3E/github-workflows/.github/workflows/privacy-pr.yaml@85b9e7d6ad87a74601cd6876fb0893cf4ab0f614 # v1.19.0
+>>>>>>> after updating
     with:
       environment: privacy
       # Also post the verdict as a check run of the GitHub App
