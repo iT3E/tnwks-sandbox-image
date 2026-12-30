@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # The workload image of the OpenShell sandboxes of the tnwks agents: Python
 # 3.13 slim, git, and the test tools of our repositories. An agent clones a
